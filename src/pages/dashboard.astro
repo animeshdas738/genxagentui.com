@@ -85,10 +85,23 @@ import Layout from '../layouts/Layout.astro';
           </div>
         </div>
 
-        <!-- Agent cards grid -->
-        <div id="agents-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
-          <!-- Populated by JS -->
+        <!-- Loading state -->
+        <div id="agents-loading" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
+          {[1,2,3].map(() => (
+            <div class="shadow-l2" style="background:var(--color-canvas);border-radius:var(--radius-lg);padding:24px;">
+              <div style="height:14px;background:var(--color-canvas-soft-2);border-radius:var(--radius-xs);width:55%;margin-bottom:10px;" class="skeleton"></div>
+              <div style="height:12px;background:var(--color-canvas-soft-2);border-radius:var(--radius-xs);width:90%;margin-bottom:6px;" class="skeleton"></div>
+              <div style="height:12px;background:var(--color-canvas-soft-2);border-radius:var(--radius-xs);width:70%;margin-bottom:18px;" class="skeleton"></div>
+              <div style="height:20px;background:var(--color-canvas-soft-2);border-radius:var(--radius-xs);width:35%;" class="skeleton"></div>
+            </div>
+          ))}
         </div>
+
+        <!-- Agent cards grid -->
+        <div id="agents-grid" style="display:none; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;"></div>
+
+        <!-- Error state -->
+        <div id="agents-error" style="display:none; padding:12px 16px; background:var(--color-error-soft); border:1px solid var(--color-error); border-radius:var(--radius-sm); font-size:14px; color:var(--color-error-deep);"></div>
 
         <!-- Empty state -->
         <div id="agents-empty" style="display:none; text-align:center; padding:64px 24px;">
@@ -100,14 +113,8 @@ import Layout from '../layouts/Layout.astro';
               <path d="M7 7V5a3 3 0 016 0v2" stroke="#888" stroke-width="1.3"/>
             </svg>
           </div>
-          <p style="font-size:16px; font-weight:500; color:var(--color-ink); margin:0 0 4px;">No agents yet.</p>
-          <p style="font-size:14px; color:var(--color-body); margin:0 0 20px;">Deploy your first agent to get started.</p>
-          <button
-            style="height:36px; padding:0 16px; background:var(--color-primary); color:var(--color-on-primary); border:none; border-radius:var(--radius-pill); font-size:14px; font-weight:500; cursor:pointer; font-family:var(--font-sans);"
-            onclick="document.getElementById('new-agent-btn')?.click()"
-          >
-            Deploy Agent
-          </button>
+          <p style="font-size:16px; font-weight:500; color:var(--color-ink); margin:0 0 4px;">No agents found.</p>
+          <p style="font-size:14px; color:var(--color-body); margin:0;">No agents are configured on this account yet.</p>
         </div>
       </section>
 
@@ -211,6 +218,61 @@ import Layout from '../layouts/Layout.astro';
 
     </main>
   </div>
+
+  <!-- ── Agent Runner Drawer ── -->
+  <div id="drawer-backdrop" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.3); z-index:100; backdrop-filter:blur(2px);"></div>
+
+  <div id="agent-drawer" style="display:none; position:fixed; top:0; right:0; height:100vh; width:min(520px, 100vw); background:var(--color-canvas); z-index:101; flex-direction:column; box-shadow:-4px 0 24px rgba(0,0,0,0.12);">
+
+    <!-- Drawer header -->
+    <div style="padding:20px 24px; border-bottom:1px solid var(--color-hairline); display:flex; align-items:center; justify-content:space-between; flex-shrink:0;">
+      <div>
+        <p style="font-size:11px;font-family:var(--font-mono);color:var(--color-mute);margin:0 0 2px;text-transform:uppercase;letter-spacing:0.5px;">Agent Console</p>
+        <h2 id="drawer-title" style="font-size:16px;font-weight:600;color:var(--color-ink);margin:0;letter-spacing:-0.4px;"></h2>
+      </div>
+      <button id="drawer-close" style="width:32px;height:32px;border:1px solid var(--color-hairline);border-radius:var(--radius-full);background:var(--color-canvas);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--color-body);font-size:16px;flex-shrink:0;" aria-label="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Scrollable body -->
+    <div style="flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:20px;">
+
+      <!-- Request body -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <label style="font-size:12px;font-weight:500;color:var(--color-mute);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.5px;">Request Body (JSON)</label>
+          <button id="drawer-format-btn" style="font-size:11px;color:var(--color-link);background:none;border:none;cursor:pointer;font-family:var(--font-sans);padding:0;">Format</button>
+        </div>
+        <textarea
+          id="drawer-input"
+          spellcheck="false"
+          style="width:100%;min-height:200px;padding:14px;border:1px solid var(--color-hairline);border-radius:var(--radius-md);font-size:12px;font-family:var(--font-mono);line-height:20px;color:var(--color-ink);background:var(--color-canvas-soft);resize:vertical;outline:none;box-sizing:border-box;transition:border-color 0.15s;"
+        ></textarea>
+        <p id="drawer-json-error" style="display:none;font-size:12px;color:var(--color-error);margin:4px 0 0;"></p>
+      </div>
+
+      <!-- Run button -->
+      <button id="drawer-run-btn" style="height:40px;background:var(--color-primary);color:var(--color-on-primary);border:none;border-radius:var(--radius-pill);font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font-sans);display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity 0.15s;flex-shrink:0;">
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M3 2l8 4.5L3 11V2z" fill="white"/></svg>
+        <span id="drawer-run-label">Run Agent</span>
+        <span id="drawer-run-spinner" style="display:none;width:13px;height:13px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.6s linear infinite;"></span>
+      </button>
+
+      <!-- Response -->
+      <div id="drawer-response-wrap" style="display:none; flex-direction:column; gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <label style="font-size:12px;font-weight:500;color:var(--color-mute);font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.5px;">Response</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="drawer-status-badge" style="font-size:11px;font-family:var(--font-mono);padding:2px 8px;border-radius:var(--radius-full);"></span>
+            <button id="drawer-copy-response" style="font-size:11px;color:var(--color-link);background:none;border:none;cursor:pointer;font-family:var(--font-sans);padding:0;">Copy</button>
+          </div>
+        </div>
+        <pre id="drawer-output" style="margin:0;padding:16px;background:var(--color-primary);color:rgba(255,255,255,0.85);border-radius:var(--radius-md);font-size:12px;font-family:var(--font-mono);line-height:20px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;"></pre>
+      </div>
+
+    </div>
+  </div>
 </Layout>
 
 <style>
@@ -237,27 +299,52 @@ import Layout from '../layouts/Layout.astro';
     border-bottom-color: var(--color-ink);
   }
 
-  .agent-card {
+  :global(.agent-card) {
     background: var(--color-canvas);
-    border-radius: var(--radius-md);
-    padding: 20px;
+    border-radius: var(--radius-lg);
+    padding: 24px;
     cursor: pointer;
     transition: box-shadow 0.15s;
+    display: flex;
+    flex-direction: column;
   }
-  .agent-card:hover {
+  :global(.agent-card:hover) {
     box-shadow: 0 2px 2px rgba(0,0,0,.04), 0 8px 16px -4px rgba(0,0,0,.06), inset 0 0 0 1px rgba(0,0,0,.08);
   }
 
-  .status-dot {
+  :global(.status-dot) {
     width: 6px;
     height: 6px;
     border-radius: 50%;
     display: inline-block;
     flex-shrink: 0;
   }
-  .status-running { background: var(--color-success); }
-  .status-stopped { background: var(--color-mute); }
-  .status-error   { background: var(--color-error); }
+  :global(.status-active)   { background: var(--color-success); }
+  :global(.status-inactive) { background: var(--color-mute); }
+
+  @keyframes shimmer {
+    0%   { opacity: 1; }
+    50%  { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+  .skeleton { animation: shimmer 1.4s ease-in-out infinite; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  #agent-drawer.open  { display: flex !important; animation: slideIn 0.22s ease-out; }
+  #drawer-backdrop.open { display: block !important; animation: fadeIn 0.18s ease-out; }
+
+  #drawer-input:focus { border-color: var(--color-ink) !important; }
+  #drawer-run-btn:hover { opacity: 0.85; }
 </style>
 
 <script>
@@ -299,64 +386,78 @@ import Layout from '../layouts/Layout.astro';
 
   tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab ?? 'agents')));
 
-  // ── Agents (demo data) ──
+  // ── Agents ──
   interface Agent {
-    id: string;
+    agent_id: string;
     name: string;
+    label: string;
     description: string;
-    status: 'running' | 'stopped' | 'error';
-    model: string;
-    updated: string;
+    is_active: boolean;
   }
 
-  const DEMO_AGENTS: Agent[] = [
-    { id: 'ag-1', name: 'Customer Support', description: 'Handles tier-1 support queries and escalations.', status: 'running', model: 'claude-sonnet-4-6', updated: '2m ago' },
-    { id: 'ag-2', name: 'Data Extraction', description: 'Parses and structures incoming documents.', status: 'running', model: 'claude-haiku-4-5', updated: '18m ago' },
-    { id: 'ag-3', name: 'Code Review', description: 'Reviews pull requests and flags potential issues.', status: 'stopped', model: 'claude-opus-4-8', updated: '3h ago' },
-    { id: 'ag-4', name: 'Report Generator', description: 'Generates weekly analytics summaries.', status: 'error', model: 'claude-sonnet-4-6', updated: '1d ago' },
-  ];
+  let allAgents: Agent[] = [];
+
+  const loading = document.getElementById('agents-loading')!;
+  const grid    = document.getElementById('agents-grid')!;
+  const errEl   = document.getElementById('agents-error')!;
+  const empty   = document.getElementById('agents-empty')!;
 
   function renderAgents(agents: Agent[]) {
-    const grid = document.getElementById('agents-grid')!;
-    const empty = document.getElementById('agents-empty')!;
-
     if (!agents.length) {
       grid.style.display = 'none';
       empty.style.display = 'block';
       return;
     }
-
-    grid.style.display = 'grid';
     empty.style.display = 'none';
-
+    grid.style.display = 'grid';
     grid.innerHTML = agents.map(a => `
-      <div class="agent-card shadow-l2" data-agent-id="${a.id}">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="status-dot status-${a.status}"></span>
-            <span style="font-size:14px;font-weight:500;color:var(--color-ink);">${a.name}</span>
+      <div class="agent-card shadow-l2" data-agent-id="${a.agent_id}">
+        <!-- Header: name + status badge -->
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span class="status-dot ${a.is_active ? 'status-active' : 'status-inactive'}" style="flex-shrink:0;"></span>
+            <span style="font-size:14px;font-weight:600;color:var(--color-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.name}</span>
           </div>
-          <span style="font-size:11px;color:var(--color-mute);font-family:var(--font-mono);white-space:nowrap;">${a.status}</span>
+          <span style="flex-shrink:0;font-size:11px;font-family:var(--font-mono);white-space:nowrap;padding:3px 8px;border-radius:var(--radius-full);border:1px solid ${a.is_active ? 'rgba(0,112,243,0.25)' : 'var(--color-hairline)'};background:${a.is_active ? 'rgba(0,112,243,0.06)' : 'var(--color-canvas-soft-2)'};color:${a.is_active ? 'var(--color-success)' : 'var(--color-mute)'};">${a.is_active ? 'active' : 'inactive'}</span>
         </div>
-        <p style="font-size:13px;color:var(--color-body);line-height:20px;margin:0 0 14px;">${a.description}</p>
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <span style="font-size:11px;color:var(--color-mute);font-family:var(--font-mono);background:var(--color-canvas-soft);padding:2px 6px;border-radius:var(--radius-xs);border:1px solid var(--color-hairline);">${a.model}</span>
-          <span style="font-size:12px;color:var(--color-mute);">Updated ${a.updated}</span>
+        <!-- Description -->
+        <p style="font-size:13px;color:var(--color-body);line-height:20px;margin:0 0 20px;flex:1;">${a.description}</p>
+        <!-- Footer: label chip -->
+        <div style="padding-top:16px;border-top:1px solid var(--color-hairline);display:flex;align-items:center;">
+          <span style="font-size:11px;color:var(--color-mute);font-family:var(--font-mono);background:var(--color-canvas-soft);padding:3px 8px;border-radius:var(--radius-xs);border:1px solid var(--color-hairline);">${a.label}</span>
         </div>
       </div>
     `).join('');
   }
 
-  renderAgents(DEMO_AGENTS);
+  async function loadAgents() {
+    try {
+      const res = await fetch('/api/agents', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) { signOut(); return; }
+      if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+      allAgents = await res.json();
+      loading.style.display = 'none';
+      renderAgents(allAgents);
+    } catch (err) {
+      loading.style.display = 'none';
+      errEl.textContent = `Failed to load agents: ${err instanceof Error ? err.message : 'Unknown error'}`;
+      errEl.style.display = 'block';
+    }
+  }
 
-  // Agent search filter
+  loadAgents();
+
+  // Search filter
   const searchInput = document.getElementById('agent-search') as HTMLInputElement;
   searchInput?.addEventListener('input', () => {
     const q = searchInput.value.toLowerCase();
-    const filtered = DEMO_AGENTS.filter(a =>
-      a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)
-    );
-    renderAgents(filtered);
+    renderAgents(allAgents.filter(a =>
+      a.name.toLowerCase().includes(q) ||
+      a.description.toLowerCase().includes(q) ||
+      a.label.toLowerCase().includes(q)
+    ));
   });
 
   // ── Copy token ──
@@ -377,4 +478,142 @@ import Layout from '../layouts/Layout.astro';
   }
   document.getElementById('logout-btn')?.addEventListener('click', signOut);
   document.getElementById('clear-session-btn')?.addEventListener('click', signOut);
+
+  // ── Agent Runner Drawer ──
+  const SAMPLE_BODIES: Record<string, object> = {
+    sentiment_analyzer:    { text: 'The product works great but the support was slow.', context: null },
+    case_resolution_agent: { subject: 'Login issue after password reset', description: 'User cannot log in after resetting their password. The system shows Invalid credentials.' },
+    summarize_agent:       { subject: 'Login issue after password reset', description: 'User cannot log in after resetting their password. The system shows Invalid credentials.' },
+    account_summary_agent: { description: 'Acme Corp is a SaaS company specializing in CRM software for SMBs.' },
+  };
+
+  const backdrop   = document.getElementById('drawer-backdrop')!;
+  const drawer     = document.getElementById('agent-drawer')!;
+  const drawerTitle = document.getElementById('drawer-title')!;
+  const inputEl    = document.getElementById('drawer-input') as HTMLTextAreaElement;
+  const jsonErr    = document.getElementById('drawer-json-error')!;
+  const runBtn     = document.getElementById('drawer-run-btn') as HTMLButtonElement;
+  const runLabel   = document.getElementById('drawer-run-label')!;
+  const runSpinner = document.getElementById('drawer-run-spinner')!;
+  const respWrap   = document.getElementById('drawer-response-wrap')!;
+  const outputEl   = document.getElementById('drawer-output')!;
+  const statusBadge = document.getElementById('drawer-status-badge')!;
+
+  let activeAgentId = '';
+
+  function openDrawer(agent: Agent) {
+    activeAgentId = agent.agent_id;
+    drawerTitle.textContent = agent.name;
+    const sample = SAMPLE_BODIES[agent.agent_id] ?? {};
+    inputEl.value = JSON.stringify(sample, null, 2);
+    jsonErr.style.display = 'none';
+    respWrap.style.display = 'none';
+    outputEl.textContent = '';
+    backdrop.classList.add('open');
+    drawer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => inputEl.focus(), 250);
+  }
+
+  function closeDrawer() {
+    backdrop.classList.remove('open');
+    drawer.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('drawer-close')?.addEventListener('click', closeDrawer);
+  backdrop.addEventListener('click', closeDrawer);
+
+  // Open drawer on card click
+  document.getElementById('agents-grid')?.addEventListener('click', (e) => {
+    const card = (e.target as Element).closest<HTMLElement>('.agent-card');
+    if (!card) return;
+    const id = card.dataset.agentId!;
+    const agent = allAgents.find(a => a.agent_id === id);
+    if (agent) openDrawer(agent);
+  });
+
+  // Format button
+  document.getElementById('drawer-format-btn')?.addEventListener('click', () => {
+    try {
+      inputEl.value = JSON.stringify(JSON.parse(inputEl.value), null, 2);
+      jsonErr.style.display = 'none';
+    } catch {
+      jsonErr.textContent = 'Invalid JSON — fix syntax before formatting.';
+      jsonErr.style.display = 'block';
+    }
+  });
+
+  // Run agent
+  runBtn.addEventListener('click', async () => {
+    jsonErr.style.display = 'none';
+
+    let body: unknown;
+    try {
+      body = JSON.parse(inputEl.value);
+    } catch {
+      jsonErr.textContent = 'Invalid JSON — fix syntax before running.';
+      jsonErr.style.display = 'block';
+      return;
+    }
+
+    runBtn.disabled = true;
+    runLabel.textContent = 'Running…';
+    runSpinner.style.display = 'block';
+    respWrap.style.display = 'none';
+
+    try {
+      const res = await fetch('/api/run-agent', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ agent_id: activeAgentId, body }),
+      });
+
+      const ok = res.ok;
+      const rawText = await res.text();
+
+      let display: string;
+      try {
+        display = JSON.stringify(JSON.parse(rawText), null, 2);
+      } catch {
+        display = rawText;
+      }
+
+      statusBadge.textContent = `${res.status} ${res.statusText}`;
+      statusBadge.style.background = ok ? 'rgba(0,112,243,0.08)' : 'rgba(238,0,0,0.08)';
+      statusBadge.style.color = ok ? 'var(--color-success)' : 'var(--color-error)';
+      statusBadge.style.border = `1px solid ${ok ? 'rgba(0,112,243,0.2)' : 'rgba(238,0,0,0.2)'}`;
+
+      outputEl.textContent = display;
+      respWrap.style.display = 'flex';
+    } catch (err) {
+      statusBadge.textContent = 'Network error';
+      statusBadge.style.background = 'rgba(238,0,0,0.08)';
+      statusBadge.style.color = 'var(--color-error)';
+      statusBadge.style.border = '1px solid rgba(238,0,0,0.2)';
+      outputEl.textContent = err instanceof Error ? err.message : 'Could not reach the server.';
+      respWrap.style.display = 'flex';
+    } finally {
+      runBtn.disabled = false;
+      runLabel.textContent = 'Run Agent';
+      runSpinner.style.display = 'none';
+    }
+  });
+
+  // Copy response
+  document.getElementById('drawer-copy-response')?.addEventListener('click', () => {
+    navigator.clipboard.writeText(outputEl.textContent ?? '').then(() => {
+      const btn = document.getElementById('drawer-copy-response')!;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+    });
+  });
+
+  // Close on Escape
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+  });
 </script>
