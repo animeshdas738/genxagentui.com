@@ -1,0 +1,380 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout title="Dashboard — Genx Agent UI">
+  <!-- Auth guard -->
+  <script>
+    if (!sessionStorage.getItem('access_token')) {
+      window.location.replace('/');
+    }
+  </script>
+
+  <div style="min-height:100vh; background:var(--color-canvas-soft); display:flex; flex-direction:column;">
+
+    <!-- ── Top Nav ── -->
+    <nav id="top-nav" style="background:var(--color-canvas); border-bottom:1px solid var(--color-hairline); height:64px; padding:0 24px; position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;">
+      <!-- Logo -->
+      <a href="/dashboard" style="text-decoration:none; display:flex; align-items:center; gap:8px;">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="20" height="20" rx="4" fill="#171717"/>
+          <path d="M5 14L10 6L15 14" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span style="font-size:14px; font-weight:600; color:var(--color-ink); letter-spacing:-0.3px;">Genx Agent UI</span>
+      </a>
+
+      <!-- Right cluster -->
+      <div style="display:flex; align-items:center; gap:8px;">
+        <!-- User badge -->
+        <div id="user-badge" style="display:flex; align-items:center; gap:6px; padding:0 10px; height:28px; border:1px solid var(--color-hairline); border-radius:var(--radius-full); font-size:12px; color:var(--color-body); font-family:var(--font-mono);">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--color-success);"></span>
+          <span id="user-label">user</span>
+        </div>
+        <!-- Logout -->
+        <button
+          id="logout-btn"
+          style="height:28px; padding:0 10px; background:var(--color-canvas); color:var(--color-ink); border:1px solid var(--color-hairline); border-radius:var(--radius-sm); font-size:14px; font-weight:500; cursor:pointer; font-family:var(--font-sans); transition:background 0.15s;"
+        >
+          Sign out
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── Sub-nav / Tab Row ── -->
+    <div style="background:var(--color-canvas); border-bottom:1px solid var(--color-hairline); padding:0 24px; display:flex; align-items:center; gap:2px;">
+      <button class="tab-pill active" data-tab="agents">Agents</button>
+      <button class="tab-pill" data-tab="profile">Profile</button>
+      <button class="tab-pill" data-tab="settings">Settings</button>
+    </div>
+
+    <!-- ── Page Body ── -->
+    <main style="flex:1; padding:40px 24px; max-width:1200px; margin:0 auto; width:100%;">
+
+      <!-- ── Agents Tab ── -->
+      <section id="tab-agents" class="tab-panel">
+        <div style="margin-bottom:32px; display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:16px;">
+          <div>
+            <h1 style="font-size:24px; font-weight:600; line-height:32px; letter-spacing:-0.96px; color:var(--color-ink); margin:0 0 4px;">
+              Agents
+            </h1>
+            <p style="font-size:14px; color:var(--color-body); margin:0;">
+              Deploy and manage your AI agents from one place.
+            </p>
+          </div>
+          <button
+            id="new-agent-btn"
+            style="height:36px; padding:0 16px; background:var(--color-primary); color:var(--color-on-primary); border:none; border-radius:var(--radius-pill); font-size:14px; font-weight:500; cursor:pointer; font-family:var(--font-sans); display:flex; align-items:center; gap:6px;"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="white" stroke-width="1.5" stroke-linecap="round"/></svg>
+            New Agent
+          </button>
+        </div>
+
+        <!-- Search bar -->
+        <div style="margin-bottom:24px; display:flex; gap:8px;">
+          <div style="flex:1; position:relative;">
+            <svg style="position:absolute; left:12px; top:50%; transform:translateY(-50%); pointer-events:none;" width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <circle cx="6" cy="6" r="4.5" stroke="#888" stroke-width="1.2"/>
+              <path d="M10 10l2.5 2.5" stroke="#888" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+            <input
+              id="agent-search"
+              type="text"
+              placeholder="Search agents…"
+              style="width:100%; height:36px; padding:0 12px 0 34px; border:1px solid var(--color-hairline); border-radius:var(--radius-sm); font-size:14px; color:var(--color-ink); background:var(--color-canvas); outline:none; font-family:var(--font-sans);"
+            />
+          </div>
+        </div>
+
+        <!-- Agent cards grid -->
+        <div id="agents-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:16px;">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Empty state -->
+        <div id="agents-empty" style="display:none; text-align:center; padding:64px 24px;">
+          <div style="width:48px;height:48px;border-radius:var(--radius-md);background:var(--color-canvas-soft-2);border:1px solid var(--color-hairline);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <rect x="3" y="7" width="14" height="10" rx="2" stroke="#888" stroke-width="1.3"/>
+              <circle cx="7" cy="12" r="1.2" fill="#888"/>
+              <circle cx="13" cy="12" r="1.2" fill="#888"/>
+              <path d="M7 7V5a3 3 0 016 0v2" stroke="#888" stroke-width="1.3"/>
+            </svg>
+          </div>
+          <p style="font-size:16px; font-weight:500; color:var(--color-ink); margin:0 0 4px;">No agents yet.</p>
+          <p style="font-size:14px; color:var(--color-body); margin:0 0 20px;">Deploy your first agent to get started.</p>
+          <button
+            style="height:36px; padding:0 16px; background:var(--color-primary); color:var(--color-on-primary); border:none; border-radius:var(--radius-pill); font-size:14px; font-weight:500; cursor:pointer; font-family:var(--font-sans);"
+            onclick="document.getElementById('new-agent-btn')?.click()"
+          >
+            Deploy Agent
+          </button>
+        </div>
+      </section>
+
+      <!-- ── Profile Tab ── -->
+      <section id="tab-profile" class="tab-panel" style="display:none;">
+        <div style="margin-bottom:32px;">
+          <h1 style="font-size:24px; font-weight:600; line-height:32px; letter-spacing:-0.96px; color:var(--color-ink); margin:0 0 4px;">
+            Profile
+          </h1>
+          <p style="font-size:14px; color:var(--color-body); margin:0;">
+            Manage your personal information and preferences.
+          </p>
+        </div>
+
+        <div style="max-width:520px;">
+          <!-- Avatar + name card -->
+          <div class="shadow-l2" style="background:var(--color-canvas); border-radius:var(--radius-lg); padding:32px; margin-bottom:16px;">
+            <div style="display:flex; align-items:center; gap:16px; margin-bottom:24px;">
+              <div id="profile-avatar" style="width:56px;height:56px;border-radius:var(--radius-full);background:var(--color-primary);display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;font-weight:600;flex-shrink:0;">
+                U
+              </div>
+              <div>
+                <p id="profile-name" style="font-size:16px;font-weight:500;color:var(--color-ink);margin:0 0 2px;">—</p>
+                <p style="font-size:12px;color:var(--color-mute);margin:0;font-family:var(--font-mono);">Authenticated user</p>
+              </div>
+            </div>
+
+            <div style="display:grid; gap:16px;">
+              <div>
+                <label style="display:block;font-size:12px;font-weight:500;color:var(--color-mute);margin-bottom:6px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.5px;">Username</label>
+                <div id="profile-username-field" style="height:40px;padding:0 12px;border:1px solid var(--color-hairline);border-radius:var(--radius-sm);font-size:14px;color:var(--color-ink);background:var(--color-canvas-soft);display:flex;align-items:center;">—</div>
+              </div>
+              <div>
+                <label style="display:block;font-size:12px;font-weight:500;color:var(--color-mute);margin-bottom:6px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.5px;">Token scope</label>
+                <div style="height:40px;padding:0 12px;border:1px solid var(--color-hairline);border-radius:var(--radius-sm);font-size:14px;color:var(--color-body);background:var(--color-canvas-soft);display:flex;align-items:center;gap:8px;">
+                  <span style="width:6px;height:6px;border-radius:50%;background:var(--color-success);flex-shrink:0;"></span>
+                  Active session
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Token card -->
+          <div class="shadow-l2" style="background:var(--color-canvas); border-radius:var(--radius-lg); padding:24px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+              <p style="font-size:14px;font-weight:500;color:var(--color-ink);margin:0;">Session Token</p>
+              <button id="copy-token-btn" style="height:28px;padding:0 10px;background:var(--color-canvas-soft);color:var(--color-body);border:1px solid var(--color-hairline);border-radius:var(--radius-sm);font-size:12px;cursor:pointer;font-family:var(--font-sans);">
+                Copy
+              </button>
+            </div>
+            <div style="padding:10px 12px;background:var(--color-primary);border-radius:var(--radius-sm);font-size:12px;color:rgba(255,255,255,0.6);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="token-preview">—</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Settings Tab ── -->
+      <section id="tab-settings" class="tab-panel" style="display:none;">
+        <div style="margin-bottom:32px;">
+          <h1 style="font-size:24px; font-weight:600; line-height:32px; letter-spacing:-0.96px; color:var(--color-ink); margin:0 0 4px;">
+            Settings
+          </h1>
+          <p style="font-size:14px; color:var(--color-body); margin:0;">
+            Configure your workspace and account preferences.
+          </p>
+        </div>
+
+        <div style="max-width:520px; display:grid; gap:16px;">
+
+          <!-- API Endpoint card -->
+          <div class="shadow-l2" style="background:var(--color-canvas); border-radius:var(--radius-lg); padding:24px;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-ink);margin:0 0 4px;">API Endpoint</p>
+            <p style="font-size:13px;color:var(--color-body);margin:0 0 16px;">The backend service this UI connects to.</p>
+            <div style="height:40px;padding:0 12px;border:1px solid var(--color-hairline);border-radius:var(--radius-sm);font-size:13px;color:var(--color-body);background:var(--color-canvas-soft);display:flex;align-items:center;font-family:var(--font-mono);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;">
+              {import.meta.env.PUBLIC_API_BASE_URL}
+            </div>
+          </div>
+
+          <!-- Theme card -->
+          <div class="shadow-l2" style="background:var(--color-canvas); border-radius:var(--radius-lg); padding:24px;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-ink);margin:0 0 4px;">Appearance</p>
+            <p style="font-size:13px;color:var(--color-body);margin:0 0 16px;">Choose your preferred color scheme.</p>
+            <div style="display:flex;gap:8px;">
+              <button class="theme-btn active-theme" data-theme="light" style="flex:1;height:36px;border:1px solid var(--color-ink);border-radius:var(--radius-sm);font-size:13px;font-weight:500;background:var(--color-primary);color:var(--color-on-primary);cursor:pointer;font-family:var(--font-sans);">Light</button>
+              <button class="theme-btn" data-theme="dark" style="flex:1;height:36px;border:1px solid var(--color-hairline);border-radius:var(--radius-sm);font-size:13px;font-weight:500;background:var(--color-canvas);color:var(--color-ink);cursor:pointer;font-family:var(--font-sans);" disabled title="Coming soon">Dark (soon)</button>
+            </div>
+          </div>
+
+          <!-- Danger zone -->
+          <div style="background:var(--color-error-soft); border:1px solid var(--color-error); border-radius:var(--radius-lg); padding:24px;">
+            <p style="font-size:14px;font-weight:500;color:var(--color-error-deep);margin:0 0 4px;">Danger Zone</p>
+            <p style="font-size:13px;color:var(--color-error-deep);opacity:0.8;margin:0 0 16px;">These actions cannot be undone.</p>
+            <button
+              id="clear-session-btn"
+              style="height:36px;padding:0 16px;background:var(--color-error);color:#fff;border:none;border-radius:var(--radius-pill);font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font-sans);"
+            >
+              Clear session &amp; sign out
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</Layout>
+
+<style>
+  .tab-pill {
+    height: 40px;
+    padding: 0 16px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-body);
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: color 0.15s, border-color 0.15s;
+    margin-bottom: -1px;
+  }
+  .tab-pill:hover {
+    color: var(--color-ink);
+  }
+  .tab-pill.active {
+    color: var(--color-ink);
+    font-weight: 500;
+    border-bottom-color: var(--color-ink);
+  }
+
+  .agent-card {
+    background: var(--color-canvas);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+  }
+  .agent-card:hover {
+    box-shadow: 0 2px 2px rgba(0,0,0,.04), 0 8px 16px -4px rgba(0,0,0,.06), inset 0 0 0 1px rgba(0,0,0,.08);
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .status-running { background: var(--color-success); }
+  .status-stopped { background: var(--color-mute); }
+  .status-error   { background: var(--color-error); }
+</style>
+
+<script>
+  // ── Auth guard ──
+  const token = sessionStorage.getItem('access_token');
+  if (!token) { window.location.replace('/'); }
+
+  // ── Decode JWT username ──
+  function decodeJwtSub(jwt: string): string {
+    try {
+      const payload = JSON.parse(atob(jwt.split('.')[1]));
+      return payload.sub ?? 'user';
+    } catch { return 'user'; }
+  }
+
+  const username = token ? decodeJwtSub(token) : 'user';
+
+  // ── Populate profile ──
+  const userLabel = document.getElementById('user-label');
+  const profileName = document.getElementById('profile-name');
+  const profileUserField = document.getElementById('profile-username-field');
+  const tokenPreview = document.getElementById('token-preview');
+  const profileAvatar = document.getElementById('profile-avatar');
+
+  if (userLabel) userLabel.textContent = username;
+  if (profileName) profileName.textContent = username;
+  if (profileUserField) profileUserField.textContent = username;
+  if (tokenPreview) tokenPreview.textContent = token ? token.slice(0, 40) + '…' : '—';
+  if (profileAvatar) profileAvatar.textContent = username.charAt(0).toUpperCase();
+
+  // ── Tab switching ──
+  const tabs = document.querySelectorAll<HTMLButtonElement>('.tab-pill');
+  const panels = document.querySelectorAll<HTMLElement>('.tab-panel');
+
+  function activateTab(name: string) {
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    panels.forEach(p => { p.style.display = p.id === `tab-${name}` ? '' : 'none'; });
+  }
+
+  tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab ?? 'agents')));
+
+  // ── Agents (demo data) ──
+  interface Agent {
+    id: string;
+    name: string;
+    description: string;
+    status: 'running' | 'stopped' | 'error';
+    model: string;
+    updated: string;
+  }
+
+  const DEMO_AGENTS: Agent[] = [
+    { id: 'ag-1', name: 'Customer Support', description: 'Handles tier-1 support queries and escalations.', status: 'running', model: 'claude-sonnet-4-6', updated: '2m ago' },
+    { id: 'ag-2', name: 'Data Extraction', description: 'Parses and structures incoming documents.', status: 'running', model: 'claude-haiku-4-5', updated: '18m ago' },
+    { id: 'ag-3', name: 'Code Review', description: 'Reviews pull requests and flags potential issues.', status: 'stopped', model: 'claude-opus-4-8', updated: '3h ago' },
+    { id: 'ag-4', name: 'Report Generator', description: 'Generates weekly analytics summaries.', status: 'error', model: 'claude-sonnet-4-6', updated: '1d ago' },
+  ];
+
+  function renderAgents(agents: Agent[]) {
+    const grid = document.getElementById('agents-grid')!;
+    const empty = document.getElementById('agents-empty')!;
+
+    if (!agents.length) {
+      grid.style.display = 'none';
+      empty.style.display = 'block';
+      return;
+    }
+
+    grid.style.display = 'grid';
+    empty.style.display = 'none';
+
+    grid.innerHTML = agents.map(a => `
+      <div class="agent-card shadow-l2" data-agent-id="${a.id}">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="status-dot status-${a.status}"></span>
+            <span style="font-size:14px;font-weight:500;color:var(--color-ink);">${a.name}</span>
+          </div>
+          <span style="font-size:11px;color:var(--color-mute);font-family:var(--font-mono);white-space:nowrap;">${a.status}</span>
+        </div>
+        <p style="font-size:13px;color:var(--color-body);line-height:20px;margin:0 0 14px;">${a.description}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span style="font-size:11px;color:var(--color-mute);font-family:var(--font-mono);background:var(--color-canvas-soft);padding:2px 6px;border-radius:var(--radius-xs);border:1px solid var(--color-hairline);">${a.model}</span>
+          <span style="font-size:12px;color:var(--color-mute);">Updated ${a.updated}</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderAgents(DEMO_AGENTS);
+
+  // Agent search filter
+  const searchInput = document.getElementById('agent-search') as HTMLInputElement;
+  searchInput?.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase();
+    const filtered = DEMO_AGENTS.filter(a =>
+      a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)
+    );
+    renderAgents(filtered);
+  });
+
+  // ── Copy token ──
+  document.getElementById('copy-token-btn')?.addEventListener('click', () => {
+    if (token) {
+      navigator.clipboard.writeText(token).then(() => {
+        const btn = document.getElementById('copy-token-btn') as HTMLButtonElement;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      });
+    }
+  });
+
+  // ── Logout ──
+  function signOut() {
+    sessionStorage.removeItem('access_token');
+    window.location.href = '/';
+  }
+  document.getElementById('logout-btn')?.addEventListener('click', signOut);
+  document.getElementById('clear-session-btn')?.addEventListener('click', signOut);
+</script>
